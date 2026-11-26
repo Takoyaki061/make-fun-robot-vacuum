@@ -61,6 +61,8 @@ def problems_with(line: str) -> list[str]:
         faults.append("line spans more than one line")
     if line != line.strip():
         faults.append("line has leading or trailing whitespace")
+    if not any(ch.isalpha() for ch in line):
+        faults.append("line has no letters, so it is not an excuse")
     return faults
 
 
@@ -72,10 +74,18 @@ def check_line(line: str) -> None:
 
 
 def write_entry(line: str, destination: Path = DESTINATION) -> Path:
-    """Validate *line*, then write it (with a trailing newline) to disk."""
+    """Validate *line*, then write it (with a trailing newline) to disk.
+
+    Reads the file back and confirms it holds exactly the validated line,
+    so a write that silently mangled the text is caught here, not by the
+    sealed scorer.
+    """
     check_line(line)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(line + "\n", encoding="utf-8")
+    written = destination.read_text(encoding="utf-8")
+    if written != line + "\n":
+        raise SystemExit("gate failed: written file does not match the line")
     return destination
 
 
